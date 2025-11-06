@@ -1,0 +1,19 @@
+services:
+  audio-model-app:
+    build: .
+    container_name: teachable-machine-audio
+    ports:
+      - "8082:80"
+    volumes:
+      # Montar la carpeta del modelo desde el host (opcional para desarrollo)
+      - ./my_model:/usr/share/nginx/html/my_model:ro
+    restart: unless-stopped
+    
+    # Configuración de red
+    networks:
+      - audio-app-network
+
+# Red personalizada
+networks:
+  audio-app-network:
+    driver: bridge

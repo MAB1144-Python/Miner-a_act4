@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debug - Verificación de Modelo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+        }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+        .test-result { margin: 10px 0; padding: 10px; border-left: 4px solid #007bff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+    <h1>🔍 Debug - Verificación de Modelo</h1>
+    <p style="color:#666; margin-top:6px;">Actividad: <strong>Teachable Machine audio-model-app</strong> — Desarrollador: <strong>Msg. Brayan Andru Montenegro Embus</strong></p>
+        <button onclick="runTests()">Ejecutar Verificaciones</button>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        async function runTests() {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<div class="info">Ejecutando verificaciones...</div>';
+            
+            const results = [];
+            
+            // Test 1: Verificar archivos básicos
+            try {
+                const response = await fetch('/my_model/model.json');
+                if (response.ok) {
+                    const data = await response.json();
+                    results.push({
+                        test: 'Cargar model.json',
+                        status: 'success',
+                        message: `✅ Archivo cargado correctamente (${JSON.stringify(data).length} caracteres)`
+                    });
+                } else {
+                    results.push({
+                        test: 'Cargar model.json',
+                        status: 'error',
+                        message: `❌ Error ${response.status}: ${response.statusText}`
+                    });
+                }
+            } catch (error) {
+                results.push({
+                    test: 'Cargar model.json',
+                    status: 'error',
+                    message: `❌ Error: ${error.message}`
+                });
+            }
+            
+            // Test 2: Verificar metadata
+            try {
+                const response = await fetch('/my_model/metadata.json');
+                if (response.ok) {
+                    const data = await response.json();
+                    results.push({
+                        test: 'Cargar metadata.json',
+                        status: 'success',
+                        message: `✅ Metadata cargado: ${data.wordLabels ? data.wordLabels.join(', ') : 'No labels found'}`
+                    });
+                } else {
+                    results.push({
+                        test: 'Cargar metadata.json',
+                        status: 'error',
+                        message: `❌ Error ${response.status}: ${response.statusText}`
+                    });
+                }
+            } catch (error) {
+                results.push({
+                    test: 'Cargar metadata.json',
+                    status: 'error',
+                    message: `❌ Error: ${error.message}`
+                });
+            }
+            
+            // Test 3: Verificar weights.bin
+            try {
+                const response = await fetch('/my_model/weights.bin');
+                if (response.ok) {
+                    const blob = await response.blob();
+                    results.push({
+                        test: 'Cargar weights.bin',
+                        status: 'success',
+                        message: `✅ Pesos cargados (${(blob.size / 1024 / 1024).toFixed(2)} MB)`
+                    });
+                } else {
+                    results.push({
+                        test: 'Cargar weights.bin',
+                        status: 'error',
+                        message: `❌ Error ${response.status}: ${response.statusText}`
+                    });
+                }
+            } catch (error) {
+                results.push({
+                    test: 'Cargar weights.bin',
+                    status: 'error',
+                    message: `❌ Error: ${error.message}`
+                });
+            }
+            
+            // Test 4: Verificar TensorFlow.js
+            try {
+                if (typeof tf !== 'undefined') {
+                    results.push({
+                        test: 'TensorFlow.js',
+                        status: 'success',
+                        message: `✅ TensorFlow.js cargado (versión: ${tf.version.tfjs})`
+                    });
+                } else {
+                    results.push({
+                        test: 'TensorFlow.js',
+                        status: 'error',
+                        message: '❌ TensorFlow.js no está disponible'
+                    });
+                }
+            } catch (error) {
+                results.push({
+                    test: 'TensorFlow.js',
+                    status: 'error',
+                    message: `❌ Error: ${error.message}`
+                });
+            }
+            
+            // Test 5: Verificar Speech Commands
+            try {
+                if (typeof speechCommands !== 'undefined') {
+                    results.push({
+                        test: 'Speech Commands',
+                        status: 'success',
+                        message: '✅ Speech Commands disponible'
+                    });
+                } else {
+                    results.push({
+                        test: 'Speech Commands',
+                        status: 'error',
+                        message: '❌ Speech Commands no está disponible'
+                    });
+                }
+            } catch (error) {
+                results.push({
+                    test: 'Speech Commands',
+                    status: 'error',
+                    message: `❌ Error: ${error.message}`
+                });
+            }
+            
+            // Mostrar resultados
+            displayResults(results);
+        }
+        
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            let html = '<h2>Resultados de Verificación:</h2>';
+            
+            results.forEach(result => {
+                html += `
+                    <div class="test-result">
+                        <div class="status ${result.status}">
+                            <strong>${result.test}:</strong> ${result.message}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            // Añadir información adicional
+            html += `
+                <h3>Información del Sistema:</h3>
+                <div class="test-result">
+                    <div class="info">
+                        <strong>URL Base:</strong> ${window.location.origin}<br>
+                        <strong>Navegador:</strong> ${navigator.userAgent}<br>
+                        <strong>Protocolo:</strong> ${window.location.protocol}<br>
+                        <strong>Host:</strong> ${window.location.host}
+                    </div>
+                </div>
+                
+                <h3>Próximos pasos:</h3>
+                <div class="test-result">
+                    <div class="info">
+                        Si todos los tests pasan, ve a <a href="index.html">🎤 la aplicación principal</a><br>
+                        Si hay errores, revisa los archivos en la carpeta my_model/
+                    </div>
+                </div>
+            `;
+            
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.4.0/dist/speech-commands.min.js"></script>
+</body>
+</html>
